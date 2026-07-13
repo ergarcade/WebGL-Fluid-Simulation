@@ -59,10 +59,6 @@ let pm5Settings = { transport: 'Bluetooth' };
 let pm5 = null;
 let buttonState;
 
-// ponytail: Mock's shipped CSV sample data has no strokeState (only
-// t/distance/pace/watts/calPerHour/strokeRate/heartRate), so Mock mode
-// connects/disconnects cleanly but never triggers a splat below -- it only
-// exercises the GUI/connect plumbing, not the actual per-stroke effect.
 function buildPm5() {
     return pm5Settings.transport === 'Mock'
         ? new PM5Mock({
@@ -189,6 +185,19 @@ const STROKESTATE_RECOVERY = 4;
 
 let lastStrokeState = 0;
 let messagePM5 = function(o) {
+    if (pm5 instanceof PM5Mock) {
+        // ponytail: Mock's CSV is Concept2's per-stroke export (one row per
+        // stroke, no strokeState field) -- splat once per row instead,
+        // using `distance` since it's unique to the general-status
+        // sub-event PM5Mock synthesizes (vs. additional-status/
+        // additional-stroke-data), so this fires once per row, not three
+        // times.
+        if (o.data.hasOwnProperty('distance')) {
+            splatStack.push(parseInt(Math.random() * 20) + 5);
+        }
+        return;
+    }
+
     if (o.data.hasOwnProperty('strokeState')) {
         //console.log("last state: " + lastStrokeState + " - current state: " + o.data.strokeState);
 
